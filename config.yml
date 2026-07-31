@@ -1,9 +1,10 @@
 ---
 sources:
-  description: "path of each file relative to the bicycledigest.py or absolute"
+  description: "path of each file relative to the repository level"
   button_file: "data/button.csv"
   lidar_file: "data/lidar.csv"
   gps_file: "data/gps.csv"
+  radar_file: "data/radar.csv"
 eventType:
   oc: true
   ot: true

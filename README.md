@@ -12,17 +12,23 @@ sudo apt install -y libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-render-ut
 
 1. Provide a correct `config.yaml`. It is expected to reside in the same directory as `bicycledigest.py`. 
 2. Activate virtual environment (step 2 only) or set it up and install requirements if this is the first time.
-    a. `python3 -m venv .venv`
-    b. `source .venv/bin/activate`
-    c. `pip install --upgrade pip`
-    d. `pip install -r requirements.txt`
+    - `python3 -m venv .venv`
+    - `source .venv/bin/activate`
+    - `pip install --upgrade pip`
+    - `pip install -r requirements.txt`
 3. Run the `bicycledigest.py` script (which just executes `main()`).
-    a. Cmdline arguments with button, lidar, and gps filenames take precedence over entries in the `config.yaml`.
+    - Cmdline arguments with button, lidar, gps, and radar filenames take precedence over entries in the `config.yaml`.
     ```bash
-    python bicycledigest.py -b "data/button.csv" -g "data/gps.csv" -l "data/lidar.csv"
+    python bicycledigest.py \
+        -b "data/button.csv" \
+        -g "data/gps.csv" \
+        -l "data/lidar.csv" \
+        -r "data/radar.csv"
     ```
+    - You can optionally specify `-o <your-output-dir>` as a command line argument. Defaults to `out/`.
     Note that only if all filenames are given as arguments will the commandline options be respected.
 4. Collect your artifacts from `out` folder. 
+5. Alternatively, run `uv run dashboard.py` and check `127.0.0.1:8050` in your browser for a few interactive plots.
 
 ## Example
 
@@ -37,6 +43,5 @@ sources:
   button_file: "data/button.csv"
   lidar_file: "data/lidar.csv"
   gps_file: "data/gps.csv"
+  radar_file: "data/radar.csv"
 ```
-
-
