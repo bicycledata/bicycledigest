@@ -187,7 +187,11 @@ class Event:
             part_candidates.append(pt)
             part_avgs.append(avg_latdist)
 
-        return part_candidates[np.argmin(part_avgs)]
+        if len(part_candidates) > 0:
+            return part_candidates[np.argmin(part_avgs)]
+
+        logging.error("No acceptable part found in the partition. Return empty part.")
+        return []
 
     def get_gps_trace(self, gps_df: pd.DataFrame) -> list:
         """
@@ -199,6 +203,12 @@ class Event:
 
         if self.etype == "oc":
             logging.error("GPS trace not implemented.")
+            return []
+
+        if self.t_list == []:
+            logging.error(
+                "No suitable event found in the lidar data. Empty part means no suitable part was found in partition. Setting gps trace to empty too."
+            )
             return []
 
         logging.debug("Constructing GPS trace.")
@@ -213,6 +223,9 @@ class Event:
         """
         Plot detected part against excerpt.
         """
+        if self.part == []:
+            logging.error("Event is empty, not plotting.")
+            return
 
         plt.clf()
         logging.debug("Plotting event and savin figure.")
