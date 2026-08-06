@@ -1,16 +1,16 @@
 ---
 sources:
   description: "path of each file relative to the repository level"
-  button_file: "data/button.csv"
-  lidar_file: "data/lidar.csv"
-  gps_file: "data/gps.csv"
-  radar_file: "data/radar.csv"
+  button_file: "data/bicyclebutton"
+  lidar_file: "data/bicyclelidar"
+  gps_file: "data/bicyclegps"
+  radar_file: "data/bicycleradar"
 eventType:
   oc: true
   ot: true
   threshold:
     description: "threshold on the duration of the press between oc (short) and ot (long)"
-    value: 0.7
+    value: 0.05
 detection:
   delta:
     description: "threshold that separates latdist readings close in lateral distance, in cm"
