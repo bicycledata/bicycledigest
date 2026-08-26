@@ -66,6 +66,8 @@ class BicycleSession:
             # [lon,lat] pairs, in that order!
             if len(e.gps_trace) > 0:
                 lonlatlist.append([float(e.gps_trace[0][1]), float(e.gps_trace[0][0])])
+            else:
+                lonlatlist.append([0.0, 0.0])
 
         return lonlatlist
 
@@ -158,8 +160,16 @@ class BicycleSession:
         for e in self.events:
             hashes.append(e.hash)
             types.append(e.etype)
-            times.append(e.t_list[0].astype(datetime).timestamp())
-            min_lds.append(min(e.ld_list))
+            try:
+                times.append(e.t_list[0].astype(datetime).timestamp())
+            except:
+                print("No event found, using timestamp of button press.")
+                times.append(e.ps)
+            try:
+                min_lds.append(min(e.ld_list))
+            except:
+                print("No event found, setting min_lds to 0.")
+                min_lds.append(0)
             gps_lats.append(e.gps_trace[0][0])
             gps_lons.append(e.gps_trace[0][1])
             road_refs.append(e.road_info["ref"])

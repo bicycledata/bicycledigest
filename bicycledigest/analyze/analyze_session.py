@@ -37,9 +37,12 @@ def convex_hull_vertices(list_of_gps_pairs: list) -> Polygon:
 
     logging.info("Constructing the convex hull of the gps points.")
 
-    hull = ConvexHull(list_of_gps_pairs)
+    # exclude vertices which are [0.0, 0.0] due to missing GPS
+    reduced_gps_pairs = [[x, y] for x, y in list_of_gps_pairs if x != 0.0 and y != 0.0]
+
+    hull = ConvexHull(reduced_gps_pairs)
     # select subset of original pairs that form the convex hull
-    outer_vertices = [list_of_gps_pairs[int(x)] for x in hull.vertices]
+    outer_vertices = [reduced_gps_pairs[int(x)] for x in hull.vertices]
 
     return Polygon(outer_vertices)
 
@@ -64,6 +67,20 @@ def get_road_info(list_of_gps_pairs: list, net_type: str) -> list:
     roads = []
     for lon, lat in list_of_gps_pairs:
 
+        if lon == 0.0 and lat == 0.0:
+            # case when there was no good gps around event time
+            road_info = {
+                "ref": 0,
+                "type": "",
+                "maxspeed": 0,
+                "oneway": False,
+                "numlanes": 0,
+                "length": 0,
+                "width": [],
+            }
+            roads.append(road_info)
+            continue
+
         # Find the nearest edge (road segment)
         u, v, key = ox.distance.nearest_edges(graph, X=lon, Y=lat)
 
@@ -79,7 +96,6 @@ def get_road_info(list_of_gps_pairs: list, net_type: str) -> list:
         # print(f"Lanes:        {edge_data.get('lanes', 'Unknown')}")
         # print(f"Length:       {edge_data.get('length'):.2f}m")
         # print(f"Width:        {edge_data.get('width','Unknown')}")
-
         road_info = {
             "ref": edge_data.get("ref", 0),
             "type": edge_data.get("highway", ""),

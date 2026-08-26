@@ -207,17 +207,22 @@ class Event:
 
         if self.t_list == []:
             logging.error(
-                "No suitable event found in the lidar data. Empty part means no suitable part was found in partition. Setting gps trace to empty too."
+                "No suitable event found in the lidar data. Empty part means no suitable part was found in partition. Setting gps trace to span 4s around button press."
             )
-            return []
+            logging.info("Setting gps_trace to [(0.0, 0.0)]. Reason: empty e.t_list")
+            return [(0.0, 0.0)]  # list(zip(gps_df.latitude.values, gps_df.longitude.values))
 
         logging.debug("Constructing GPS trace.")
 
-        trace_end = self.ps  # beginning of the button press
-        trace_start = pd.to_datetime(self.t_list[0], utc=True)  # first timestamp of the OT
-        trace_df = gps_df.loc[(gps_df["time"] > trace_start) & (gps_df["time"] < (trace_end + pd.Timedelta(seconds=1)))]
+        trace_end = self.ps + pd.Timedelta(seconds=1)  # beginning of the button press
+        trace_start = pd.to_datetime(self.t_list[0], utc=True) - pd.Timedelta(seconds=1)  # first timestamp of the OT
+        trace_df = gps_df.loc[(gps_df["time"] > trace_start) & (gps_df["time"] < trace_end)]
 
-        return list(zip(trace_df.latitude.values, trace_df.longitude.values))
+        gps_trace = list(zip(trace_df.latitude.values, trace_df.longitude.values))
+        if gps_trace == []:
+            logging.info("Setting gps_trace to [(0.0, 0.0)]. Reason: empty gps in the time interval of e.t_list")
+            gps_trace = [(0.0, 0.0)]
+        return gps_trace
 
     def plot_event(self) -> None:
         """
@@ -228,7 +233,7 @@ class Event:
             return
 
         plt.clf()
-        logging.debug("Plotting event and savin figure.")
+        logging.debug("Plotting event and saving figure.")
         verts = list(self.vertices.values())
         unzipped = list(zip(*verts))
         # plt.xlim(0, 150)

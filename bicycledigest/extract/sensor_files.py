@@ -18,7 +18,9 @@ def read_button_file(button_file: str) -> pd.DataFrame:
     df = pd.read_csv(button_file, on_bad_lines="skip")
     # TODO: make the threshold below into a parameter
     df = df.loc[df["duration"] > 0.01]
-    df = df.assign(time=pd.to_datetime(df["time"]))  # convert string UTC time to pd.DateTime
+    df = df.assign(
+        time=pd.to_datetime(df["time"], format="mixed", yearfirst=True, dayfirst=False)
+    )  # convert string UTC time to pd.DateTime
     df = df.assign(timedelta=pd.to_timedelta(df["duration"], unit="s"))  # timedelta = duration as pd.Timedelta
     df = df.assign(press_start=df["time"] - df["timedelta"])
 
@@ -50,7 +52,9 @@ def read_lidar_file(lidar_file: str) -> pd.DataFrame:
     logging.info("Loading lidar CSV file: %s", filename)
 
     df = pd.read_csv(lidar_file, on_bad_lines="skip")
-    df = df.assign(time=pd.to_datetime(df["time"]))  # convert string UTC time to pd.DateTime
+    df = df.assign(
+        time=pd.to_datetime(df["time"], format="mixed", yearfirst=True, dayfirst=False)
+    )  # convert string UTC time to pd.DateTime
 
     if "distance [cm]" in df.columns:
         logging.info("Removing units from variable names in the header in %s.", filename)
@@ -69,7 +73,9 @@ def read_radar_file(radar_file: str) -> pd.DataFrame:
     logging.info("Loading radar CSV file: %s", filename)
 
     df = pd.read_csv(radar_file, on_bad_lines="skip")
-    df.assign(time=pd.to_datetime(df["time"]))  # convert string UTC time to pd.DateTime
+    df.assign(
+        time=pd.to_datetime(df["time"], format="mixed", yearfirst=True, dayfirst=False)
+    )  # convert string UTC time to pd.DateTime
 
     # convert lists (as strings) to lists of floats/ints
     df.target_ids = df["target_ids"].apply(lambda x: list(literal_eval(x)))
