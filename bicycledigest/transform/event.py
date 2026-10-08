@@ -216,7 +216,10 @@ class Event:
 
         trace_end = self.ps + pd.Timedelta(seconds=1)  # beginning of the button press
         trace_start = pd.to_datetime(self.t_list[0], utc=True) - pd.Timedelta(seconds=1)  # first timestamp of the OT
-        trace_df = gps_df.loc[(gps_df["time"] > trace_start) & (gps_df["time"] < trace_end)]
+        trace_df = gps_df.loc[
+            (gps_df["time"].dt.tz_localize(None) > trace_start.to_datetime64())
+            & (gps_df["time"].dt.tz_localize(None) < trace_end.to_datetime64())
+        ]
 
         gps_trace = list(zip(trace_df.latitude.values, trace_df.longitude.values))
         if gps_trace == []:

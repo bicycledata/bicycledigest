@@ -11,6 +11,8 @@ import os
 
 import matplotlib.pyplot as plt
 import pandas as pd
+import yaml
+from constants import CONFIG_PATH
 from transform.event import *
 from transform.session import BicycleSession
 
@@ -54,6 +56,40 @@ def tracking_density(s: BicycleSession) -> None:
         plt.show()
 
 
+def process_folder(data_dir: str) -> None:
+    """
+    Run the digest on each subfolder of data_dir. Each subfolder is expected to
+    contain bicyclebutton, bicyclegps, bicyclelidar and bicycleradar; output goes to an
+    "out" folder inside that subfolder.
+    """
+
+    data_dir = os.path.abspath(data_dir)
+    for name in sorted(os.listdir(data_dir)):
+        subdir = os.path.join(data_dir, name)
+        if not os.path.isdir(subdir):
+            continue
+
+        source_files = {
+            "button_file": os.path.join(subdir, "bicyclebutton"),
+            "gps_file": os.path.join(subdir, "bicyclegps"),
+            "lidar_file": os.path.join(subdir, "bicyclelidar"),
+            "radar_file": os.path.join(subdir, "bicycleradar"),
+        }
+        missing = [f for f in source_files.values() if not os.path.isfile(f)]
+        if missing:
+            logger.warning("Skipping %s, missing files: %s", subdir, ", ".join(missing))
+            continue
+
+        output_dir = os.path.join(subdir, "out")
+        os.makedirs(output_dir, exist_ok=True)
+        logger.info("Processing %s", subdir)
+        try:
+            s = BicycleSession(sources=source_files, output_dir=output_dir)
+            s.print_info()
+        except Exception:
+            logger.exception("Failed to process %s", subdir)
+
+
 def main() -> None:
 
     parser = argparse.ArgumentParser()
@@ -62,7 +98,16 @@ def main() -> None:
     parser.add_argument("-g", "--GPSFile", help="Path of the GPS file relative to repository dir.")
     parser.add_argument("-l", "--LidarFile", help="Path of the lidar file relative to repository dir.")
     parser.add_argument("-r", "--RadarFile", help="Path of the radar file relative to repository dir.")
+    parser.add_argument(
+        "-d",
+        "--DataDir",
+        help="Path to a folder whose subfolders each contain bicyclebutton, bicyclegps, bicyclelidar and bicycleradar. Output of each subfolder goes to its 'out' folder.",
+    )
     args = parser.parse_args()
+
+    if args.DataDir:
+        process_folder(args.DataDir)
+        return
 
     if args.ButtonFile and args.GPSFile and args.LidarFile and args.RadarFile:  # either all files passed in commandline
         source_files = {
@@ -73,6 +118,11 @@ def main() -> None:
         }
         s = BicycleSession(sources=source_files, output_dir=args.OutputDir)
     else:  # or all files come from config
+        with open(CONFIG_PATH, encoding="utf-8", mode="r") as config_file:
+            data_dir = yaml.safe_load(config_file)["sources"].get("folder")
+        if data_dir:  # same as passing --DataDir
+            process_folder(data_dir)
+            return
         s = BicycleSession(output_dir=args.OutputDir)
 
     s.print_info()

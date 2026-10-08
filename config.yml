@@ -1,6 +1,7 @@
 ---
 sources:
-  description: "path of each file relative to the repository level"
+  description: "path of each file relative to the repository level. Alternatively, set 'folder' to a folder whose subfolders each contain bicyclebutton, bicyclelidar, bicyclegps and bicycleradar (same as --DataDir); it takes precedence over the individual files."
+  folder: ""
   button_file: "data/bicyclebutton"
   lidar_file: "data/bicyclelidar"
   gps_file: "data/bicyclegps"
@@ -10,7 +11,7 @@ eventType:
   ot: true
   threshold:
     description: "threshold on the duration of the press between oc (short) and ot (long)"
-    value: 0.05
+    value: 0.3
 detection:
   delta:
     description: "threshold that separates latdist readings close in lateral distance, in cm"

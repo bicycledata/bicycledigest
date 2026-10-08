@@ -19,10 +19,11 @@ class BicycleSession:
             self.config = yaml.safe_load(config_file)
 
         # SOURCE FILES
-        self.button_file = os.path.join(REPOSITORY_PATH, self.config["sources"]["button_file"])
-        self.lidar_file = os.path.join(REPOSITORY_PATH, self.config["sources"]["lidar_file"])
-        self.gps_file = os.path.join(REPOSITORY_PATH, self.config["sources"]["gps_file"])
-        self.radar_file = os.path.join(REPOSITORY_PATH, self.config["sources"]["radar_file"])
+        config_sources = self.config["sources"]
+        self.button_file = os.path.join(REPOSITORY_PATH, config_sources["button_file"])
+        self.lidar_file = os.path.join(REPOSITORY_PATH, config_sources["lidar_file"])
+        self.gps_file = os.path.join(REPOSITORY_PATH, config_sources["gps_file"])
+        self.radar_file = os.path.join(REPOSITORY_PATH, config_sources["radar_file"])
         if not "" in sources:
             self.button_file = os.path.join(REPOSITORY_PATH, sources["button_file"])
             self.lidar_file = os.path.join(REPOSITORY_PATH, sources["lidar_file"])
@@ -106,7 +107,10 @@ class BicycleSession:
             excerpt_end = ps + pd.to_timedelta("1s")
 
             edf_lidar = ldf.loc[(ldf["time"] > excerpt_start) & (ldf["time"] < excerpt_end)]  # excerpt df for lidar
-            edf_gps = gpsdf.loc[(gpsdf["time"] > excerpt_start) & (gpsdf["time"] < excerpt_end)]  # excerpt df for lidar
+            edf_gps = gpsdf.loc[
+                (gpsdf["time"].dt.tz_localize(None) > excerpt_start.to_datetime64())
+                & (gpsdf["time"].dt.tz_localize(None) < excerpt_end.to_datetime64())
+            ]  # excerpt df for lidar
             e = Event(
                 etype="ot",
                 output_dir=self.output_dir,
