@@ -75,7 +75,8 @@ def process_folder(data_dir: str) -> None:
             "lidar_file": os.path.join(subdir, "bicyclelidar"),
             "radar_file": os.path.join(subdir, "bicycleradar"),
         }
-        missing = [f for f in source_files.values() if not os.path.isfile(f)]
+        # GPS is optional: without it the GPS fields are left empty
+        missing = [f for k, f in source_files.items() if k != "gps_file" and not os.path.isfile(f)]
         if missing:
             logger.warning("Skipping %s, missing files: %s", subdir, ", ".join(missing))
             continue

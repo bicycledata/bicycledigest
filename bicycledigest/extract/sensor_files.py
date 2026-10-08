@@ -36,10 +36,28 @@ def read_gps_file(gps_file: str) -> pd.DataFrame:
     logging.info("Loading gps CSV file: %s", filename)
 
     df = pd.read_csv(gps_file, on_bad_lines="skip")
-    df = df.assign(time=pd.to_datetime(df["time"]))  # convert string UTC time to pd.DateTime
-    df = df.astype({"latitude": float, "longitude": float})  # make sure values are floats
+    df = df.assign(
+        time=pd.to_datetime(df["time"], errors="coerce", utc=True),  # convert string UTC time to pd.DateTime
+        latitude=pd.to_numeric(df["latitude"], errors="coerce"),  # make sure values are floats
+        longitude=pd.to_numeric(df["longitude"], errors="coerce"),
+    )
+    df = df.dropna(subset=["time", "latitude", "longitude"])  # drop corrupt rows
 
     return df
+
+
+def empty_gps_df() -> pd.DataFrame:
+    """
+    Return an empty GPS dataframe, used when the GPS file is missing or unreadable.
+    """
+
+    return pd.DataFrame(
+        {
+            "time": pd.Series(dtype="datetime64[ns, UTC]"),
+            "latitude": pd.Series(dtype=float),
+            "longitude": pd.Series(dtype=float),
+        }
+    )
 
 
 def read_lidar_file(lidar_file: str) -> pd.DataFrame:

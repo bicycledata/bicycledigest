@@ -40,7 +40,11 @@ class BicycleSession:
         self.output_dir = output_dir
 
         self.button_df = read_button_file(self.button_file)
-        self.gps_df = read_gps_file(self.gps_file)
+        try:
+            self.gps_df = read_gps_file(self.gps_file)
+        except Exception:
+            logging.exception("Could not read GPS file %s; GPS fields will be empty.", self.gps_file)
+            self.gps_df = empty_gps_df()
         self.lidar_df = read_lidar_file(self.lidar_file)
         self.radar_df = read_radar_file(self.radar_file)
 
@@ -50,7 +54,14 @@ class BicycleSession:
         self.make_events()
 
         lonlatlist = self.construct_lonlat_list()
-        roads = get_road_info(lonlatlist, "drive")
+        roads = [empty_road_info() for _ in lonlatlist]
+        if any(lon != 0.0 and lat != 0.0 for lon, lat in lonlatlist):
+            try:
+                roads = get_road_info(lonlatlist, "drive")
+            except Exception:
+                logging.exception("Could not obtain road info; road fields will be empty.")
+        else:
+            logging.warning("No GPS positions for any event; GPS and road fields will be empty.")
         for i, e in enumerate(self.events):
             e.road_info = roads[i]
 
@@ -143,7 +154,7 @@ class BicycleSession:
 
         Return df.
         """
-        events_filepath = os.path.join(REPOSITORY_PATH, "out", "events.csv")
+        events_filepath = os.path.join(REPOSITORY_PATH, self.output_dir, "events.csv")
         logging.info("Dumping events to CSV file.")
 
         hashes = []
@@ -174,8 +185,12 @@ class BicycleSession:
             except:
                 print("No event found, setting min_lds to 0.")
                 min_lds.append(0)
-            gps_lats.append(e.gps_trace[0][0])
-            gps_lons.append(e.gps_trace[0][1])
+            if e.gps_trace and tuple(e.gps_trace[0]) != (0.0, 0.0):
+                gps_lats.append(e.gps_trace[0][0])
+                gps_lons.append(e.gps_trace[0][1])
+            else:  # no GPS for this event, leave empty
+                gps_lats.append(None)
+                gps_lons.append(None)
             road_refs.append(e.road_info["ref"])
             road_types.append(e.road_info["type"])
             road_maxspeeds.append(e.road_info["maxspeed"])
