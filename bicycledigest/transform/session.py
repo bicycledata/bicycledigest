@@ -13,7 +13,7 @@ class BicycleSession:
     Class encapsulating the concept of a 'session' (1 ride).
     """
 
-    def __init__(self, config=CONFIG_PATH, sources={"": ""}, output_dir="out") -> None:
+    def __init__(self, config=CONFIG_PATH, sources={"": ""}, output_dir="out", road_info=True) -> None:
 
         with open(config, encoding="utf-8", mode="r") as config_file:
             self.config = yaml.safe_load(config_file)
@@ -55,7 +55,9 @@ class BicycleSession:
 
         lonlatlist = self.construct_lonlat_list()
         roads = [empty_road_info() for _ in lonlatlist]
-        if any(lon != 0.0 and lat != 0.0 for lon, lat in lonlatlist):
+        if not road_info:  # sensor data only, do not pair events with road info
+            logging.info("Skipping road info lookup; road fields will be empty.")
+        elif any(lon != 0.0 and lat != 0.0 for lon, lat in lonlatlist):
             try:
                 roads = get_road_info(lonlatlist, "drive")
             except Exception:
@@ -176,15 +178,16 @@ class BicycleSession:
             hashes.append(e.hash)
             types.append(e.etype)
             try:
-                times.append(e.t_list[0].astype(datetime).timestamp())
+                # pd.Timestamp treats naive datetime64 as UTC (datetime.timestamp() would use local time)
+                times.append(pd.Timestamp(e.t_list[0]).timestamp())
             except:
                 print("No event found, using timestamp of button press.")
-                times.append(e.ps)
+                times.append(pd.Timestamp(e.ps).timestamp())
             try:
                 min_lds.append(min(e.ld_list))
             except:
-                print("No event found, setting min_lds to 0.")
-                min_lds.append(0)
+                print("No event found, setting min_lds to NaN.")
+                min_lds.append(float("nan"))
             if e.gps_trace and tuple(e.gps_trace[0]) != (0.0, 0.0):
                 gps_lats.append(e.gps_trace[0][0])
                 gps_lons.append(e.gps_trace[0][1])

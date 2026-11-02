@@ -1,17 +1,19 @@
 ---
 sources:
   description: "path of each file relative to the repository level. Alternatively, set 'folder' to a folder whose subfolders each contain bicyclebutton, bicyclelidar, bicyclegps and bicycleradar (same as --DataDir); it takes precedence over the individual files."
-  folder: "/home/jsliacan/Documents/comcy/bravalla"
+  folder: "/home/jsliacan/Documents/comcy/wp2-data"
   button_file: "data/bicyclebutton"
   lidar_file: "data/bicyclelidar"
   gps_file: "data/bicyclegps"
   radar_file: "data/bicycleradar"
+# look up road info (OpenStreetMap) for each event; false = only process the sensor files (same as --NoRoadInfo)
+roadInfo: false
 eventType:
-  oc: true
+  oc: false
   ot: true
   threshold:
     description: "threshold on the duration of the press between oc (short) and ot (long)"
-    value: 0.3
+    value: 0.1
 detection:
   delta:
     description: "threshold that separates latdist readings close in lateral distance, in cm"

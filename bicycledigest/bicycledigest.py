@@ -56,7 +56,7 @@ def tracking_density(s: BicycleSession) -> None:
         plt.show()
 
 
-def process_folder(data_dir: str) -> None:
+def process_folder(data_dir: str, road_info: bool = True) -> None:
     """
     Run the digest on each subfolder of data_dir. Each subfolder is expected to
     contain bicyclebutton, bicyclegps, bicyclelidar and bicycleradar; output goes to an
@@ -85,7 +85,7 @@ def process_folder(data_dir: str) -> None:
         os.makedirs(output_dir, exist_ok=True)
         logger.info("Processing %s", subdir)
         try:
-            s = BicycleSession(sources=source_files, output_dir=output_dir)
+            s = BicycleSession(sources=source_files, output_dir=output_dir, road_info=road_info)
             s.print_info()
         except Exception:
             logger.exception("Failed to process %s", subdir)
@@ -104,10 +104,20 @@ def main() -> None:
         "--DataDir",
         help="Path to a folder whose subfolders each contain bicyclebutton, bicyclegps, bicyclelidar and bicycleradar. Output of each subfolder goes to its 'out' folder.",
     )
+    parser.add_argument(
+        "-n",
+        "--NoRoadInfo",
+        action="store_true",
+        help="Only process the sensor files; do not look up road info for the events. Same as 'roadInfo: false' in config.",
+    )
     args = parser.parse_args()
 
+    with open(CONFIG_PATH, encoding="utf-8", mode="r") as config_file:
+        config = yaml.safe_load(config_file)
+    road_info = config.get("roadInfo", True) and not args.NoRoadInfo
+
     if args.DataDir:
-        process_folder(args.DataDir)
+        process_folder(args.DataDir, road_info)
         return
 
     if args.ButtonFile and args.GPSFile and args.LidarFile and args.RadarFile:  # either all files passed in commandline
@@ -117,14 +127,13 @@ def main() -> None:
             "lidar_file": args.LidarFile,
             "radar_file": args.RadarFile,
         }
-        s = BicycleSession(sources=source_files, output_dir=args.OutputDir)
+        s = BicycleSession(sources=source_files, output_dir=args.OutputDir, road_info=road_info)
     else:  # or all files come from config
-        with open(CONFIG_PATH, encoding="utf-8", mode="r") as config_file:
-            data_dir = yaml.safe_load(config_file)["sources"].get("folder")
+        data_dir = config["sources"].get("folder")
         if data_dir:  # same as passing --DataDir
-            process_folder(data_dir)
+            process_folder(data_dir, road_info)
             return
-        s = BicycleSession(output_dir=args.OutputDir)
+        s = BicycleSession(output_dir=args.OutputDir, road_info=road_info)
 
     s.print_info()
 
